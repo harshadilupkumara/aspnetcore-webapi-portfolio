@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using NZWalks.API.Data;
 using NZWalks.API.Models.Domain;
 using NZWalks.API.Models.DTO;
+using NZWalks.API.Repositories;
 
 namespace NZWalks.API.Controllers
 {
@@ -10,19 +11,19 @@ namespace NZWalks.API.Controllers
     [ApiController]
     public class RegionsController : ControllerBase
     {
-        private readonly NZWalksDbContext _dbContext;
+        private readonly IRegionRepository _regionRepository;
 
-        public RegionsController(NZWalksDbContext dbContext)
+        public RegionsController(IRegionRepository regionRepository)
         {
-            this._dbContext = dbContext;
+            this._regionRepository = regionRepository;
         }
 
         // Get All Regions
         // Get https://localhost:portnumber/api/regions
         [HttpGet]
         public async Task<IActionResult> GetAll() 
-        { 
-           var regionsDomain = await _dbContext.Regions.ToListAsync();
+        {
+            var regionsDomain = await _regionRepository.GetAllAsync();
             
            var regionsDto = new List<RegionDto>();
 
@@ -45,7 +46,7 @@ namespace NZWalks.API.Controllers
         [HttpGet("{id:Guid}")]
         public async Task<IActionResult> GetById([FromRoute] Guid id)
         {
-            var RegionDomainModel = await _dbContext.Regions.FirstOrDefaultAsync(x => x.Id == id);
+            var RegionDomainModel = await _regionRepository.GetByIdAsync(id);
             
             if (RegionDomainModel == null)
             {
@@ -75,8 +76,7 @@ namespace NZWalks.API.Controllers
                 Name = region.Name
             };
 
-            _dbContext.Regions.Add(RegionDomainModel);
-            await _dbContext.SaveChangesAsync();
+            await _regionRepository.CreateAsync(RegionDomainModel);
 
             var regionDto = new RegionDto
             {
@@ -94,25 +94,27 @@ namespace NZWalks.API.Controllers
         [HttpPut("{id:Guid}")]
         public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateRegionRequestDto region) 
         {
-           var RegionDomainModel = await _dbContext.Regions.FirstOrDefaultAsync(x => x.Id == id);
+          
+            var regionDomainModel = new Region() 
+            { 
+                Code = region.Code,
+                Name = region.Name,
+                RegionImageUrl = region.RegionImageUrl,
+            };
 
-           if (RegionDomainModel == null)
-           {
-               return NotFound();
-           }
+            regionDomainModel = await _regionRepository.UpdateAsync(id, regionDomainModel);
 
-            RegionDomainModel.Code = region.Code;
-            RegionDomainModel.Name = region.Name;
-            RegionDomainModel.RegionImageUrl = region.RegionImageUrl;
-
-           await _dbContext.SaveChangesAsync();
+            if (regionDomainModel == null)
+            {
+                return NotFound();
+            }
 
             var regionDto = new RegionDto
             {
-                Id = RegionDomainModel.Id,
-                Code = RegionDomainModel.Code,
-                Name = RegionDomainModel.Name,
-                RegionImageUrl = RegionDomainModel.RegionImageUrl
+                Id = regionDomainModel.Id,
+                Code = regionDomainModel.Code,
+                Name = regionDomainModel.Name,
+                RegionImageUrl = regionDomainModel.RegionImageUrl
             };
 
             return Ok(regionDto);
@@ -123,15 +125,14 @@ namespace NZWalks.API.Controllers
         [HttpDelete("{id:Guid}")]
         public async Task<IActionResult> Delete([FromRoute] Guid id)
         {
-            var RegionDomainModel = await this._dbContext.Regions.FirstOrDefaultAsync(r => r.Id == id);
+            var RegionDomainModel = await _regionRepository.DeleteAsync(id);
 
             if (RegionDomainModel == null)
             {
                 return NotFound();
             }
 
-            var result = _dbContext.Remove(RegionDomainModel);
-            await _dbContext.SaveChangesAsync();
+            var result = _regionRepository.DeleteAsync(id);
 
             var regionDto = new RegionDto
             {
@@ -143,8 +144,6 @@ namespace NZWalks.API.Controllers
 
             return Ok(regionDto);
         }
-
-
 
     }
 }
