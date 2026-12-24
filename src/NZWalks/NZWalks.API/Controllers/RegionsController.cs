@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using NZWalks.API.Data;
 using NZWalks.API.Models.Domain;
 using NZWalks.API.Models.DTO;
@@ -19,9 +20,10 @@ namespace NZWalks.API.Controllers
         // Get All Regions
         // Get https://localhost:portnumber/api/regions
         [HttpGet]
-        public IActionResult GetAll() 
+        public async Task<IActionResult> GetAll() 
         { 
-           var regionsDomain = _dbContext.Regions.ToList();
+           var regionsDomain = await _dbContext.Regions.ToListAsync();
+            
            var regionsDto = new List<RegionDto>();
 
             foreach (var region in regionsDomain) 
@@ -41,9 +43,9 @@ namespace NZWalks.API.Controllers
         // Get single region by Id
         // Get: https://localhost:portnumber/regions/{id}
         [HttpGet("{id:Guid}")]
-        public IActionResult GetById([FromRoute] Guid id)
+        public async Task<IActionResult> GetById([FromRoute] Guid id)
         {
-            var RegionDomainModel = _dbContext.Regions.FirstOrDefault(x => x.Id == id);
+            var RegionDomainModel = await _dbContext.Regions.FirstOrDefaultAsync(x => x.Id == id);
             
             if (RegionDomainModel == null)
             {
@@ -64,7 +66,7 @@ namespace NZWalks.API.Controllers
         // Post to Create Region
         // Post: https://localhost:portnumber/regions
         [HttpPost]
-        public IActionResult Create ([FromBody] AddRegionRequestDto region)
+        public async Task<IActionResult> Create ([FromBody] AddRegionRequestDto region)
         {
             var RegionDomainModel = new Region()
             {
@@ -74,7 +76,7 @@ namespace NZWalks.API.Controllers
             };
 
             _dbContext.Regions.Add(RegionDomainModel);
-            _dbContext.SaveChanges();
+            await _dbContext.SaveChangesAsync();
 
             var regionDto = new RegionDto
             {
@@ -90,9 +92,9 @@ namespace NZWalks.API.Controllers
         // PUT Update Region
         // PUT : https://localhost:portnumber/region/{id}
         [HttpPut("{id:Guid}")]
-        public IActionResult Update([FromRoute] Guid id, [FromBody] UpdateRegionRequestDto region) 
+        public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateRegionRequestDto region) 
         {
-           var RegionDomainModel = _dbContext.Regions.FirstOrDefault(x => x.Id == id);
+           var RegionDomainModel = await _dbContext.Regions.FirstOrDefaultAsync(x => x.Id == id);
 
            if (RegionDomainModel == null)
            {
@@ -103,7 +105,7 @@ namespace NZWalks.API.Controllers
             RegionDomainModel.Name = region.Name;
             RegionDomainModel.RegionImageUrl = region.RegionImageUrl;
 
-           _dbContext.SaveChanges();
+           await _dbContext.SaveChangesAsync();
 
             var regionDto = new RegionDto
             {
@@ -119,9 +121,9 @@ namespace NZWalks.API.Controllers
         // HttpDelete Delete Region
         // HttpDelete : https://portnumber/regions/{id}
         [HttpDelete("{id:Guid}")]
-        public IActionResult Delete([FromRoute] Guid id)
+        public async Task<IActionResult> Delete([FromRoute] Guid id)
         {
-            var RegionDomainModel = this._dbContext.Regions.FirstOrDefault(r => r.Id == id);
+            var RegionDomainModel = await this._dbContext.Regions.FirstOrDefaultAsync(r => r.Id == id);
 
             if (RegionDomainModel == null)
             {
@@ -129,7 +131,7 @@ namespace NZWalks.API.Controllers
             }
 
             var result = _dbContext.Remove(RegionDomainModel);
-            _dbContext.SaveChanges();
+            await _dbContext.SaveChangesAsync();
 
             var regionDto = new RegionDto
             {
